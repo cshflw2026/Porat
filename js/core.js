@@ -2,14 +2,14 @@
 const FAM=/^#f=/.test(location.hash);if(FAM)Storage.prototype.setItem=function(){};
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),D=864e5;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const APPV='v45.0';
+const APPV='v46.0';
 
 const DEF=()=>({
   pack:[
     {c:'Dokumenti',i:[{t:'Putovnica',d:0},{t:'Pomorska knjižica',d:0},{t:'STCW certifikati',d:0}]},
     {c:'Elektronika',i:[{t:'Punjač i powerbank',d:0},{t:'Adapteri za utičnice',d:0}]}
   ],
-  sea:[],certs:[],docs:[],cv:{},edu:[],log:[],debts:[],ev:[],goals:[],
+  sea:[],certs:[],docs:[],cv:{},edu:[],log:[],debts:[],ev:[],goals:[],shifts:[],crew:{},
   cur:'EUR',tab:'home',yr:'all',mx:{},hero:'sun',trv:8,thr:183,rot:28,last:{}
 });
 
@@ -18,12 +18,12 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function norm(o){
   const isO=x=>x&&typeof x==='object'&&!Array.isArray(x);
   if(!isO(o))return null;
-  for(const k of['sea','certs','docs','edu','log','debts','ev','goals'])
+  for(const k of['sea','certs','docs','edu','log','debts','ev','goals','shifts'])
     o[k]=Array.isArray(o[k])?o[k].filter(isO):[];
   o.pack=(Array.isArray(o.pack)?o.pack:DEF().pack).filter(isO).map(c=>({
     ...c,c:String(c.c??''),i:(Array.isArray(c.i)?c.i:[]).filter(isO)
   }));
-  for(const k of['cv','mx','last'])if(!isO(o[k]))o[k]={};
+  for(const k of['cv','mx','last','crew'])if(!isO(o[k]))o[k]={};
   if(typeof o.cur!='string'||!o.cur)o.cur='EUR';
   if(typeof o.yr!='string'&&typeof o.yr!='number')o.yr='all';
   o.sea=o.sea.filter(c=>/^\d{4}-\d{2}-\d{2}$/.test(c.from||''));
@@ -33,7 +33,7 @@ function norm(o){
 function migrate(o){
   const n=norm(o)||norm(DEF());
   n.tab='home';delete n.look;
-  n.ev??=[];n.last??={};n.goals??=[];n.hero??='sun';n.trv??=8;n.thr??=183;n.rot??=28;
+  n.ev??=[];n.last??={};n.goals??=[];n.shifts??=[];n.crew??={};n.hero??='sun';n.trv??=8;n.thr??=183;n.rot??=28;
   if((n.v||0)<28){n.sea.forEach(c=>{if(c.to&&+c.pay>0&&+c.pay===c.pa)c.pf=1});n.v=28}
   n.en??=[];n.home??=[];n.mem??=[];n.games??={};
   if((n.v||0)<29){
@@ -139,7 +139,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.theme&&
 /* Navigation Map */
 const N=[
   ['home','M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z','Pregled'],
-  ['sea','M4 6h16M4 12h16M4 18h10','Staž'],
+  ['sea','M4 6h16M4 12h16M4 18h10','Ture'],
+  ['shifts','M12 6v6l4 2M12 22a10 10 0 100-20 10 10 0 000 20z','Smjene i sati'],
   ['cal','M4 6h16v14H4zM4 10h16M9 3v4M15 3v4','Kalendar'],
   ['bdg','M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z','Značke'],
   ['car','M12 3v18M12 7h6M12 12h-6M12 17h6','Karijera'],
@@ -152,7 +153,7 @@ const N=[
   ['debt','M16 7a5 5 0 100 10M6 10h8M6 14h8','Dugovi'],
   ['set','M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1','Postavke']
 ];
-const GRP={home:['home'],cal:['cal'],sea:['sea'],stat:['stat','car','bdg'],docs:['certs'],money:['goals','alloc','debt'],pack:['pack'],cv:['cv'],set:['set']};
+const GRP={home:['home'],cal:['cal'],sea:['sea','shifts'],stat:['stat','car','bdg'],docs:['certs'],money:['goals','alloc','debt'],pack:['pack'],cv:['cv'],set:['set']};
 const GL={home:'Pregled',cal:'Kalendar',sea:'Staž',stat:'Statistika',docs:'Dokumenti',money:'Novac',pack:'Popis',cv:'CV',set:'Postavke'};
 const GIC={home:'home',cal:'cal',sea:'sea',stat:'stat',docs:'certs',money:'goals',pack:'pack',cv:'cv',set:'set'};
 const PR=['home','cal','money','docs'],ORD=['home','cal','sea','stat','docs','money','pack','cv','set'];
@@ -236,13 +237,13 @@ function menu(){
 $('#mn').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 
 /* Astronomy & Vessels */
-const RIG='<g transform="scale(.62)" fill="#0b121d" stroke="#0b121d"><rect x="-46" y="2" width="92" height="5" stroke="none" opacity=".4"/><g stroke="none"><rect x="-40" y="-16" width="8" height="16"/><rect x="-20" y="-16" width="8" height="16"/><rect x="10" y="-16" width="8" height="16"/><rect x="30" y="-16" width="8" height="16"/><rect x="-46" y="-28" width="92" height="12"/><rect x="-44" y="-42" width="24" height="14"/><rect x="-58" y="-45" width="22" height="2.5"/><rect x="10" y="-76" width="10" height="4"/><rect x="34" y="-46" width="3" height="18"/></g><path d="M-48 -42L-44 -37M-40 -42L-44 -37" stroke-width="1" fill="none"/><path d="M5 -28L11 -72M25 -28L19 -72M6.7 -40H23.3M8.4 -52H21.6M10 -64H20M6.7 -40L21.6 -52M23.3 -40L8.4 -52M8.4 -52L19.9 -64M21.6 -52L10.1 -64" stroke-width="1.6" fill="none"/><path d="M35 -46L58 -56" stroke-width="2.2"/><path d="M58 -56V-40" stroke-width=".8"/><g stroke="none" fill="#f5b94a"><rect x="-40" y="-38" width="2.2" height="2.2"/><rect x="-34" y="-38" width="2.2" height="2.2"/><rect x="-28" y="-38" width="2.2" height="2.2"/><circle cx="-36" cy="-24" r="1.2"/><circle cx="-12" cy="-24" r="1.2"/><circle cx="12" cy="-24" r="1.2"/><circle cx="36" cy="-24" r="1.2"/></g><circle cx="15" cy="-78" r="1.5" fill="#ff5a4a" stroke="none"/></g>';
+const RIG='<g transform="scale(.62)" fill="#0b121d" stroke="#0b121d"><rect x="-46" y="2" width="92" height="5" stroke="none" opacity=".4"/><g stroke="none"><rect x="-40" y="-16" width="8" height="16"/><rect x="-20" y="-16" width="8" height="16"/><rect x="10" y="-16" width="8" height="16"/><rect x="30" y="-16" width="8" height="16"/><rect x="-46" y="-28" width="92" height="12"/><rect x="-44" y="-42" width="24" height="14"/><rect x="-58" y="-45" width="22" height="2.5"/><rect x="10" y="-76" width="10" height="4"/><rect x="34" y="-46" width="3" height="18"/></g><path d="M-48 -42L-44 -37M-40 -42L-44 -37" stroke-width="1" fill="none"/><path d="M5 -28L11 -72M25 -28L19 -72M6.7 -40H23.3M8.4 -52H21.6M10 -64H20M6.7 -40L21.6 -52M23.3 -40L8.4 -52M8.4 -52L19.9 -64M21.6 -52L10.1 -64" stroke-width="1.6" fill="none"/><path d="M35 -46L58 -56" stroke-width="2.2"/><path d="M58 -56V-40" stroke-width=".8"/><g stroke="none" fill="#f5b94a"><rect x="-40" y="-38" width="2.2" height="2.2"/><rect x="-34" y="-38" width="2.2" height="2.2"/><rect x="-28" y="-38" width="2.2" height="2.2"/><circle cx="-36" cy="-24" r="1.2"/><circle cx="-12" cy="-24" r="1.2"/><circle cx="12" cy="-24" r="1.2"/><circle cx="36" cy="-24" r="1.2"/></g><circle cx="15" cy="-78" r="1.8" fill="#ff5a4a" stroke="none"/><circle cx="-55" cy="-46" r="1.4" fill="#5cd497" stroke="none"/></g>';
 const HOUSE='<g fill="#0b121d"><path d="M-20 0L0 -18L20 0Z"/><rect x="-15" y="-1" width="30" height="16"/><rect x="9" y="-16" width="4" height="9"/></g><rect x="-4" y="4" width="8" height="8" rx="1" fill="#f5b94a"/>';
 const VH='<path d="M-36 -2H36L30 10H-30Z"/>',VL='fill="#f5b94a"',VS={
-  tank:'<g fill="#0b121d">'+VH+'<rect x="-30" y="-16" width="12" height="14"/><rect x="-32" y="-19" width="16" height="3"/><rect x="-26" y="-27" width="4" height="8"/><path d="M-12 -2V-6H26V-2M-4 -6V-9M8 -6V-9M20 -6V-9" stroke="#0b121d" stroke-width="2" fill="none"/><rect x="-27" y="-12" width="2" height="2" '+VL+'/><rect x="-23" y="-12" width="2" height="2" '+VL+'/></g>',
-  cont:'<g fill="#0b121d">'+VH+'<rect x="-30" y="-18" width="12" height="16"/><rect x="-32" y="-21" width="16" height="3"/><rect x="-27" y="-14" width="2" height="2" '+VL+'/><rect x="-14" y="-12" width="9" height="10"/><rect x="-4" y="-12" width="9" height="10"/><rect x="6" y="-12" width="9" height="10"/><rect x="16" y="-12" width="9" height="10"/><rect x="-9" y="-22" width="9" height="9"/><rect x="1" y="-22" width="9" height="9"/><rect x="11" y="-22" width="9" height="9"/></g>',
-  crs:'<g fill="#0b121d"><path d="M-38 0H38L30 11H-30Z"/><rect x="-30" y="-8" width="58" height="8"/><rect x="-26" y="-15" width="46" height="7"/><rect x="-20" y="-21" width="32" height="6"/><rect x="-4" y="-30" width="7" height="9"/><path d="M-28 -4H26M-24 -11.5H16" stroke="#f5b94a" stroke-width="1.6" stroke-dasharray="2 3" fill="none"/></g>',
-  sup:'<g fill="#0b121d"><path d="M-30 0H30L26 10H-26Z"/><rect x="8" y="-16" width="14" height="16"/><rect x="6" y="-19" width="18" height="3"/><path d="M15 -19V-30M-22 0V-14L-8 -22" stroke="#0b121d" stroke-width="2.2" fill="none"/><rect x="12" y="-12" width="3" height="3" '+VL+'/></g>'
+  tank:'<g fill="#0b121d">'+VH+'<rect x="-30" y="-16" width="12" height="14"/><rect x="-32" y="-19" width="16" height="3"/><rect x="-26" y="-27" width="4" height="8"/><path d="M-12 -2V-6H26V-2M-4 -6V-9M8 -6V-9M20 -6V-9" stroke="#0b121d" stroke-width="2" fill="none"/><rect x="-27" y="-12" width="2" height="2" '+VL+'/><rect x="-23" y="-12" width="2" height="2" '+VL+'/><circle cx="-24" cy="-29" r="1.4" fill="#ffeab0"/><circle cx="29" cy="-4" r="1.3" fill="#5cd497"/><circle cx="-31" cy="-16" r="1.3" fill="#ff5a4a"/></g>',
+  cont:'<g fill="#0b121d">'+VH+'<rect x="-30" y="-18" width="12" height="16"/><rect x="-32" y="-21" width="16" height="3"/><rect x="-27" y="-14" width="2" height="2" '+VL+'/><rect x="-14" y="-12" width="9" height="10"/><rect x="-4" y="-12" width="9" height="10"/><rect x="6" y="-12" width="9" height="10"/><rect x="16" y="-12" width="9" height="10"/><rect x="-9" y="-22" width="9" height="9"/><rect x="1" y="-22" width="9" height="9"/><rect x="11" y="-22" width="9" height="9"/><circle cx="-24" cy="-24" r="1.4" fill="#ffeab0"/><circle cx="28" cy="-4" r="1.3" fill="#5cd497"/><circle cx="-32" cy="-18" r="1.3" fill="#ff5a4a"/></g>',
+  crs:'<g fill="#0b121d"><path d="M-38 0H38L30 11H-30Z"/><rect x="-30" y="-8" width="58" height="8"/><rect x="-26" y="-15" width="46" height="7"/><rect x="-20" y="-21" width="32" height="6"/><rect x="-4" y="-30" width="7" height="9"/><path d="M-28 -4H26M-24 -11.5H16" stroke="#f5b94a" stroke-width="1.6" stroke-dasharray="2 3" fill="none"/><circle cx="0" cy="-32" r="1.4" fill="#ffeab0"/><circle cx="29" cy="-2" r="1.3" fill="#5cd497"/><circle cx="-31" cy="-2" r="1.3" fill="#ff5a4a"/></g>',
+  sup:'<g fill="#0b121d"><path d="M-30 0H30L26 10H-26Z"/><rect x="8" y="-16" width="14" height="16"/><rect x="6" y="-19" width="18" height="3"/><path d="M15 -19V-30M-22 0V-14L-8 -22" stroke="#0b121d" stroke-width="2.2" fill="none"/><rect x="12" y="-12" width="3" height="3" '+VL+'/><circle cx="15" cy="-32" r="1.4" fill="#ffeab0"/><circle cx="25" cy="-3" r="1.3" fill="#5cd497"/><circle cx="-23" cy="-3" r="1.3" fill="#ff5a4a"/></g>'
 };
 function vsl(){
   const t=((curTour()||srt(S.sea,'from',1)[0]||{}).type||'').toLowerCase();
@@ -283,7 +284,8 @@ const F={
   ev:[{k:'n',l:'Naziv (npr. Rođendan)'},{k:'d',l:'Datum',t:'date'},{k:'rep',l:'Ponavljanje',t:'sel',o:[['','Samo jednom'],['god','Svake godine']]}],
   goals:[{k:'n',l:'Naziv cilja'},{k:'amt',l:'Iznos cilja',t:'number'},{k:'saved',l:'Već odvojeno',t:'number'}],
   debts:[{k:'who',l:'Osoba'},{k:'amt',l:'Iznos (+ duguju meni, − dugujem ja)',t:'number'},{k:'note',l:'Bilješka'}],
-  edu:[{k:'n',l:'Škola / fakultet'},{k:'lv',l:'Razina'},{k:'a',l:'Od (god.)'},{k:'b',l:'Do (god.)'}]
+  edu:[{k:'n',l:'Škola / fakultet'},{k:'lv',l:'Razina'},{k:'a',l:'Od (god.)'},{k:'b',l:'Do (god.)'}],
+  shifts:[{k:'d',l:'Datum',t:'date',ch:[['Danas','today']]},{k:'h',l:'Radni sati (u 24h)',t:'number'},{k:'ot',l:'Prekovremeni sati (neobavezno)',t:'number'},{k:'note',l:'Napomena (smjena, operacija)'}]
 };
 function form(t,fs,v={},ok,del){
   const d=$('#dlg'),dk=t+'|'+fs.map(f=>f.k).join(','),isNew=t.startsWith('Novo');
@@ -394,6 +396,14 @@ function loadDemo(){
   ];
   S.cv={name:'Marko Kovačić',addr:'Rijeka, Hrvatska',phone:'+385 91 555 0142',email:'marko@example.hr',cover:'Iskusni 2. časnik palube i DPO s višegodišnjim iskustvom na AHTS i PSV offshore brodovima.'};
   S.edu=[{n:'Pomorski fakultet u Rijeci',lv:'Mag. ing. nautike',a:'2014',b:'2019'}];
+  S.crew={port:'Bergen / Flesland',heli:'CHC Helikopter 08:15',flight:'OU441 ZAG → BGO',agent:'Adriatic Crew Ops · +47 55 102 440',tz:1,note:'Check-in 60 min prije polaska.'};
+  S.shifts=[
+    {d:dAgo(4),h:'12',ot:'0',note:'Dnevna straža na mostu (06–18)'},
+    {d:dAgo(3),h:'12',ot:'1',note:'DP operacija opskrbe platforme'},
+    {d:dAgo(2),h:'12',ot:'0',note:'Dnevna straža na mostu (06–18)'},
+    {d:dAgo(1),h:'13',ot:'1',note:'Vježba spašavanja + straža'},
+    {d:td,h:'12',ot:'0',note:'Redovna smjena'}
+  ];
   save();R(1);snack('Učitani ogledni podaci za pregled',sn);
 }
 
@@ -515,6 +525,7 @@ const EYE='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 
 function hdrPrimaryAction(){
   const t=S.tab;
   if(t=='home'||t=='sea')return`<button class="hdr-cta" onclick="add('sea')">+ Nova tura</button>`;
+  if(t=='shifts')return`<button class="hdr-cta" onclick="ed('shifts',-1,{d:td,h:'12',ot:'0',note:''})">+ Upis smjene</button>`;
   if(t=='cal')return`<button class="hdr-cta" onclick="ed('ev',-1)">+ Važan datum</button>`;
   if(t=='certs')return`<button class="hdr-cta" onclick="addCD()">+ Novi dokument</button>`;
   if(t=='goals')return`<button class="hdr-cta" onclick="add('goals')">+ Novi cilj</button>`;
@@ -523,6 +534,20 @@ function hdrPrimaryAction(){
   if(t=='pack')return`<button class="hdr-cta" onclick="nc()">+ Kategorija</button>`;
   if(t=='cv')return`<button class="hdr-cta" onclick="ecv()">✎ Uredi CV</button>`;
   return'';
+}
+function printSheet(title,bodyHtml){
+  sheet(`<div class="np" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px"><b style="font-family:'Outfit',sans-serif;font-size:17px">${esc(title)}</b><button class="btn btn-primary" onclick="doPrintSheet()">Ispiši / PDF</button></div><div class="cv" style="margin:0">${bodyHtml}</div>`);
+}
+function doPrintSheet(){
+  document.body.classList.add('printing-sheet');
+  const cl=()=>{document.body.classList.remove('printing-sheet');window.removeEventListener('afterprint',cl)};
+  window.addEventListener('afterprint',cl);
+  setTimeout(()=>{print();setTimeout(cl,1200)},50);
+}
+function kbdHelp(){
+  sheet(`<div style="font-weight:700;font-size:18px;margin-bottom:10px">Tipkovnički prečaci</div>
+  ${[['1 – 8','Glavni pogledi (Pregled, Staž, Kalendar, Statistika, Dokumenti, Novac, Popis, CV)'],['9','Postavke'],['N','Dodaj novu turu'],['/','Otvori lokalnog asistenta'],['Z','Zapiši dan u dnevnik'],['?','Ovaj popis prečaca']].map(([k,l])=>`<div class="kbd-row"><span>${l}</span><span class="kbd-key">${k}</span></div>`).join('')}
+  <button class="btn" style="width:100%;margin-top:14px" onclick="$('#mn').close()">Zatvori</button>`);
 }
 function eyeBtn(){
   return`${hdrPrimaryAction()}

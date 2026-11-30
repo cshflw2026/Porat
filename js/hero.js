@@ -54,7 +54,7 @@ function heroFooterHtml(st,m){
 function sunSlide(st,on){
   const m=heroMeta(st,on),sk=skyAt(),hz=lerp(sk.hz,'#d28f52',(m.home?.15:m.p)*.45);
   const x=195-150*Math.cos(Math.PI*m.p),y=236-150*Math.sin(Math.PI*m.p);
-  const stars=[[60,70],[110,44],[190,30],[250,70],[310,42],[340,100],[40,124],[150,104]].map(([a,b],i)=>`<circle cx="${a}" cy="${b}" r="${i%2?1.1:1.5}" class="tw" style="animation-delay:${(i*.8).toFixed(1)}s" fill="#fff" opacity="${Math.max(0,(.85-m.p*.35)*sk.st).toFixed(2)}"/>`).join('')+moonSvg(sk.st);
+  const stars=[[60,70],[110,44],[190,30],[250,70],[310,42],[340,100],[40,124],[150,104]].map(([a,b],i)=>`<circle cx="${a}" cy="${b}" r="${i%2?1.1:1.5}" class="tw" style="animation-delay:${(i*.8).toFixed(1)}s" fill="#fff" opacity="${Math.max(0,(.85-m.p*.35)*sk.st).toFixed(2)}"/>`).join('')+moonSvg(sk.st)+(sk.st>=.4?`<g class="shoot"><line x1="72" y1="42" x2="96" y2="53" stroke="#fff3cf" stroke-width="1.3" stroke-linecap="round" opacity=".75"/></g>`:'');
   const waves=[[250,.5],[264,.35],[278,.22],[294,.14]].map(([yy,o],i)=>`<g class="wv w${i}"><path d="M0 ${yy}q16 -5 32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0" fill="none" stroke="#35507a" stroke-width="1.2" opacity="${o}"/></g>`).join('');
   const cl=[[40,64,.9],[240,96,.7],[330,48,1.1]].map(([cx,cy,sc],i)=>`<g class="cld c${i}"><g transform="translate(${cx} ${cy}) scale(${sc})" fill="#fff" opacity="${(.05+.2*(1-sk.st)).toFixed(2)}"><ellipse cx="0" cy="0" rx="26" ry="7"/><ellipse cx="14" cy="-6" rx="16" ry="8"/><ellipse cx="-12" cy="-4" rx="14" ry="6"/></g></g>`).join('');
   const refl=[[244,12,.7],[252,9,.55],[261,13,.4],[271,8,.28],[282,11,.16]].map(([yy,rx,o])=>`<ellipse cx="0" cy="${yy}" rx="${rx}" ry="1.6" fill="#ffd98a" opacity="${o}"/>`).join('');
@@ -146,9 +146,21 @@ function ringBox(p,big,sub,col,num,foot){
   </div>`;
 }
 
-/* Welcome Screen when S.sea is empty */
+/* Interactive 3-Step Onboarding Wizard when S.sea is empty */
+let _wz=0;
+function wzStep(n){_wz=Math.max(0,Math.min(2,n));R()}
+function wzSet(k,v){S[k]=v;save();R()}
 function welcome2(){
-  const rc=[14,21,28,35].map(n=>`<button class="${S.rot==n?'on':''}" onclick="setRot(${n})">${n}/${n}</button>`).join('');
+  const rc=[14,21,28,35,42].map(n=>`<button class="${S.rot==n?'on':''}" onclick="setRot(${n})">${n}/${n}</button>`).join('');
+  const cc=['EUR','USD','GBP','NOK'].map(c=>`<button class="${S.cur==c?'on':''}" onclick="wzSet('cur','${c}')">${c}</button>`).join('');
+  const tc=[183,180,120].map(t=>`<button class="${S.thr==t?'on':''}" onclick="wzSet('thr',${t})">${t} d</button>`).join('');
+  const vc=[0,4,8].map(t=>`<button class="${S.trv==t?'on':''}" onclick="wzSet('trv',${t})">+${t} d</button>`).join('');
+  const step0=`<div><div class="lbl" style="margin-bottom:8px">1. Odaberi rotaciju (na brodu / doma)</div><div class="chips" style="margin:0">${rc}</div><div class="lbl" style="margin:14px 0 8px">Valuta isplate</div><div class="chips" style="margin:0">${cc}</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" style="flex:1" onclick="wzStep(1)">Dalje ›</button><button class="btn" onclick="ed('sea',-1)">Preskoči i unesi turu</button></div>`;
+  const step1=`<div><div class="lbl" style="margin-bottom:8px">2. Godišnji porezni prag</div><div class="chips" style="margin:0">${tc}</div><div class="lbl" style="margin:14px 0 8px">Dani putovanja priznati po turi</div><div class="chips" style="margin:0">${vc}</div></div>
+    <div style="display:flex;gap:8px"><button class="btn btn-ghost" onclick="wzStep(0)">‹ Natrag</button><button class="btn btn-primary" style="flex:1" onclick="wzStep(2)">Dalje ›</button></div>`;
+  const step2=`<div><div class="lbl" style="margin-bottom:6px">3. Tvoje ime (za raspored i CV)</div><input placeholder="npr. Marko" value="${esc(S.nm||'')}" onchange="S.nm=this.value.trim();save()" style="margin:0"></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><button class="btn btn-primary" style="width:100%;height:48px" onclick="ed('sea',-1)">Dodaj prvu turu</button><div style="display:flex;gap:8px"><button class="btn btn-ghost" onclick="wzStep(1)">‹ Natrag</button><button class="btn" style="flex:1" onclick="loadDemo()">Isprobaj s oglednim podacima</button></div></div>`;
   return`<div class="hero-welcome">
     <div class="hero-media">
       <img class="hero-photo" src="/src/assets/images/mariner_bridge_dusk_1796040459021.jpg" alt="Zapovjednički most na moru u sumrak" referrerpolicy="no-referrer" onerror="this.style.display='none'">
@@ -159,20 +171,15 @@ function welcome2(){
     </div>
     <div class="hero-welcome-body">
       <div>
-        <div class="lbl">Brzo postavljanje</div>
+        <div class="wz-steps"><i class="${_wz>=0?'on':''}"></i><i class="${_wz>=1?'on':''}"></i><i class="${_wz>=2?'on':''}"></i></div>
+        <div class="lbl">Brzo postavljanje · Korak ${_wz+1} od 3</div>
         <h1 style="margin-top:6px">Dobrodošao na brod</h1>
-        <p style="color:var(--mu);margin:8px 0 0;font-size:14px;line-height:1.55">Odaberi svoju standardnu rotaciju i unesi zadnju turu. Aplikacija odmah računa odbrojavanje, porezni prag (${S.thr} dana) i procjenu zarade.</p>
+        <p style="color:var(--mu);margin:6px 0 0;font-size:14px;line-height:1.5">Sve postavke spremaju se lokalno na tvoj uređaj i rade bez interneta na platformi ili brodu.</p>
       </div>
-      <div>
-        <div class="lbl" style="margin-bottom:8px">Tvoja rotacija (na brodu / doma)</div>
-        <div class="chips" style="margin:0">${rc}</div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn btn-primary" style="width:100%;height:48px" onclick="ed('sea',-1)">Dodaj prvu turu</button>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn" style="flex:1" onclick="loadDemo()">Isprobaj s oglednim podacima</button>
-          <button class="btn btn-ghost" style="flex:1" onclick="$('#fi').click()">Uvezi JSON kopiju</button>
-        </div>
+      ${_wz===0?step0:_wz===1?step1:step2}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--ln);padding-top:12px">
+        ${_wz<2?`<button class="btn" style="flex:1" onclick="loadDemo()">Isprobaj s oglednim podacima</button>`:''}
+        <button class="btn btn-ghost" style="flex:1" onclick="$('#fi').click()">Uvezi JSON kopiju</button>
       </div>
     </div>
   </div>`;
@@ -267,7 +274,54 @@ function liveCard(){
     ${gh}
   </div>`;
 }
-setInterval(()=>{const e=$('#live');if(!e||document.hidden)return;const a=+e.dataset.a,b=+e.dataset.b,x=+e.dataset.e;$('#lv').textContent=fm(x*Math.max(0,Math.min(1,(Date.now()-a)/(b-a))))},1000);
+function crewTimes(tz){
+  const now=new Date(),home=now.toLocaleTimeString('hr-HR',{hour:'2-digit',minute:'2-digit'});
+  const off=Number(tz);
+  const ship=isNaN(off)?home:new Date(now.getTime()+off*36e5).toISOString().slice(11,16);
+  return{home,ship,lbl:isNaN(off)?'Lokalno':'UTC'+(off>=0?'+'+off:off)};
+}
+function editCrewChange(){
+  const c=S.crew||{};
+  form('Smjena posade i putovanje',[
+    {k:'port',l:'Luka ukrcaja / iskrcaja'},
+    {k:'heli',l:'Helidrom / transfer'},
+    {k:'flight',l:'Broj leta / relacija'},
+    {k:'agent',l:'Kontakt agenta / agencije'},
+    {k:'tz',l:'Vremenska zona broda (UTC pomak, npr. 1 ili -3)',t:'number'},
+    {k:'note',l:'Napomena za putovanje'}
+  ],c,o=>{S.crew={...o,tz:o.tz===''?1:+o.tz}});
+}
+function openCrewChange(){
+  const c=S.crew||{},ct=crewTimes(c.tz??1);
+  sheet(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-family:'Outfit',sans-serif;font-size:18px">Smjena posade i sat</b><button class="btn" style="min-height:36px;padding:6px 12px;font-size:12px" onclick="$('#mn').close();editCrewChange()">Uredi</button></div>
+  <div class="crew-clocks" style="margin-bottom:14px">
+    <div><div class="lbl">Doma</div><div id="cc-hm" class="crew-clock-val">${ct.home}</div></div>
+    <div><div class="lbl">Brod (${ct.lbl})</div><div id="cc-sh" class="crew-clock-val" style="color:var(--ac)">${ct.ship}</div></div>
+  </div>
+  <div class="list-wrap">
+    <div class="row"><span>Luka</span><b class="r">${esc(c.port||'Nije upisano')}</b></div>
+    <div class="row"><span>Helidrom / Transfer</span><b class="r">${esc(c.heli||'—')}</b></div>
+    <div class="row"><span>Let</span><b class="r">${esc(c.flight||'—')}</b></div>
+    <div class="row"><span>Agent</span><b class="r">${esc(c.agent||'—')}</b></div>
+  </div>
+  ${c.note?`<div style="margin-top:12px;font-size:13px;color:var(--mu)">${esc(c.note)}</div>`:''}
+  <button class="btn" style="width:100%;margin-top:14px" onclick="$('#mn').close()">Zatvori</button>`);
+}
+function shareCountdown(){
+  const h=window.__hero;if(!h)return;
+  const n=Math.max(0,Math.abs(Math.round(h.rem)));
+  const title=h.m=='on'?(n===0?'Danas doma!':'Doma za '+n+' '+dn(n)):'Ukrcaj za '+n+' '+dn(n);
+  const on=curTour(),sub=(on&&on.ship?on.ship+' · ':'')+fd(h.end);
+  shareCard(title,sub,[['Status',h.m=='on'?'Na moru':'Kod kuće'],['Napredak',Math.round(Math.min(1,h.p)*100)+'%'],['Rotacija',S.rot+'/'+S.rot]],'odbrojavanje-'+td+'.png');
+}
+
+setInterval(()=>{
+  if(document.hidden)return;
+  const e=$('#live');
+  if(e){const a=+e.dataset.a,b=+e.dataset.b,x=+e.dataset.e;$('#lv').textContent=fm(x*Math.max(0,Math.min(1,(Date.now()-a)/(b-a))))}
+  const hm=$('#cc-hm'),sh=$('#cc-sh');
+  if(hm&&sh){const ct=crewTimes((S.crew||{}).tz??1);hm.textContent=ct.home;sh.textContent=ct.ship}
+},1000);
 
 function sumCard(){
   const c=srt(S.sea.filter(c=>c.to&&pd(c.to)<=T&&pd(c.to)>=T-5*D),'to',1)[0];
@@ -355,9 +409,9 @@ V.home=()=>{
           <div class="hero-astro-strip">
             <span>Mjesec: ${moonName()}</span>
             <span aria-hidden="true">·</span>
-            <span>Rotacija ${S.rot}/${S.rot}</span>
+            <span>Sat brod: ${crewTimes((S.crew||{}).tz??1).ship}</span>
             <span aria-hidden="true">·</span>
-            <span>${S.sea.length} ${S.sea.length==1?'tura':'tura'}</span>
+            <button class="mx" style="min-height:24px;padding:0;font-size:12px" onclick="shareCountdown()">Podijeli karticu ↗</button>
           </div>
         </div>
       </div>
@@ -368,6 +422,7 @@ V.home=()=>{
           <div class="lbl" style="margin-bottom:10px">Brze radnje</div>
           <div class="cmd-actions">
             <button class="cmd-btn" onclick="openEntry()">${ico('M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z')}<span>Zapiši dan</span></button>
+            <button class="cmd-btn" onclick="openCrewChange()">${ico('M12 2v20M2 12h20M4.9 4.9l14.2 14.2')}<span>Smjena i sat</span></button>
             <button class="cmd-btn" onclick="openHome()">${ico('M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z')}<span>Kući${nHome?' ('+nHome+')':''}</span></button>
             ${S.ig===0?`<button class="cmd-btn" onclick="asstDraw()">${ico('M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z')}<span>Asistent</span></button>`:`<button class="cmd-btn" onclick="gmMenu()">${ico('M6 12h4m-2-2v4m8-3h.01M18 13h.01M5 8h14a3 3 0 013 3v4a3 3 0 01-3 3H5a3 3 0 01-3-3v-4a3 3 0 013-3z')}<span>Igre</span></button>`}
           </div>

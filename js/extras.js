@@ -85,10 +85,12 @@ function asstRun(rawQ){
   if(/koliko.*(dana|jos)|kad.*(ukrcaj|iskrcaj|doma|idem)|kada.*(ukrcaj|iskrcaj|doma)/.test(s)&&!/plovid|ove godine|prag|na brodu/.test(s)){const r=toEnd();if(!r)return'Nemam podataka o turama.';const n=Math.round((r[1]-T)/D);return n>=0?'Do '+r[0]+' ('+fd(iso(r[1]))+', '+dow(iso(r[1]))+') je još '+n+' '+dn(n)+'.':'Datum '+r[0]+' ('+fd(iso(r[1]))+') je prošao prije '+(-n)+' '+dn(-n)+'.'}
   if(/koliko.*(dana|plovid)|prag/.test(s)){if(!S.sea.length)return'Nema tura.';const cy=+td.slice(0,4),y=ys(cy),tt=y.on+y.tv,P=proj(cy);return'Ove godine: '+n2(tt)+' dana plovidbe ('+n2(y.on)+' na brodu + '+y.tv+' putovanje). Prag '+S.thr+': '+(tt>=S.thr?'dosegnut':'ostaje '+n2(S.thr-tt))+'.'+(P?' Procjena do 31.12.: ~'+n2(P.tot)+'.':'')}
   if(/certifikat|dokument|istic|istek|vrijedi/.test(s)){const a=[...S.certs,...S.docs].filter(x=>x.exp).sort((a,b)=>a.exp.localeCompare(b.exp)).slice(0,3);return a.length?'Najbliži rokovi:\n'+a.map(x=>x.n+' — '+fd(x.exp)+' ('+exl(x)+')').join('\n'):'Nema unesenih rokova.'}
+  if(/prekovremen|smjen|odmor|radni.*sat/.test(s)){const A=S.shifts||[];if(!A.length)return'Još nema upisanih smjena (Staž → Smjene i sati).';const w7=A.filter(x=>pd(x.d)>=T-6*D&&pd(x.d)<=T),h7=w7.reduce((q,x)=>q+(+x.h||0),0),ot=A.filter(x=>pd(x.d)>=T-29*D&&pd(x.d)<=T).reduce((q,x)=>q+(+x.ot||0),0);return'Zadnjih 7 dana: '+n2(h7)+'h rada · zadnjih 30 dana: '+n2(ot)+'h prekovremenih.'}
+  if(/let|helikopter|luka|agent|posad/.test(s)){const c=S.crew||{};if(!c.port&&!c.flight&&!c.heli)return'Podaci smjene posade još nisu upisani (Pregled → Smjena i sat).';return[c.port?'Luka: '+c.port:'',c.heli?'Transfer: '+c.heli:'',c.flight?'Let: '+c.flight:'',c.agent?'Agent: '+c.agent:''].filter(Boolean).join('\n')}
   if(m=q.match(/^\s*zapamti\s+(?:da\s+)?(.{2,200})$/i)){AGU=snap();S.mem=S.mem||[];S.mem.push({t:m[1].trim(),ts:Date.now()});S.mem=S.mem.slice(-50);save();return'Zapamćeno: '+m[1].trim()}
   if(/\bsto (pamtis|znas o meni)|\bsta pamtis/.test(s)){const L=(S.mem||[]).slice(-8);return L.length?'Pamtim: '+L.map(x=>x.t).join(' · '):'Zasad ništa. Reci "zapamti da …".'}
   if(/^zaboravi (sve|zadnje)/.test(s)){if(!(S.mem||[]).length)return'Nemam što zaboraviti.';AGU=snap();if(/sve/.test(s))S.mem=[];else S.mem.pop();save();return'Zaboravljeno.'}
-  return'Probaj npr.:\n• koliko dana do doma\n• koliko dana plovidbe imam ove godine\n• što mi uskoro ističe\n• dodaj kabel na popis\n• dodaj rođendan 3.5. svake godine';
+  return'Probaj npr.:\n• koliko dana do doma\n• koliko dana plovidbe imam ove godine\n• što mi uskoro ističe\n• koliko prekovremenih imam\n• dodaj kabel na popis';
 }
 
 function asstQuick(t){$('#aq').value=t;asstSend()}
@@ -182,7 +184,20 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){newDay();
 setInterval(newDay,60000);
 $('#v').addEventListener('scroll',()=>document.querySelector('header').classList.toggle('sm',$('#v').scrollTop>18),{passive:true});
 
-if('serviceWorker'in navigator){
+document.addEventListener('keydown',e=>{
+  if(FAM||document.documentElement.classList.contains('locked'))return;
+  if(e.target&&e.target.matches&&e.target.matches('input,textarea,select'))return;
+  if(($('#mn')&&$('#mn').open)||($('#dlg')&&$('#dlg').open))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const map={'1':'home','2':'sea','3':'cal','4':'stat','5':'docs','6':'money','7':'pack','8':'cv','9':'set'};
+  if(map[e.key]){e.preventDefault();go(map[e.key]);return}
+  if(e.key=='/'||(e.key=='k'&&e.shiftKey)){e.preventDefault();asstDraw();return}
+  if(e.key=='?'){e.preventDefault();kbdHelp();return}
+  if(e.key.toLowerCase()=='n'){e.preventDefault();add('sea');return}
+  if(e.key.toLowerCase()=='z'){e.preventDefault();openEntry()}
+});
+
+if('serviceWorker'in navigator&&navigator.serviceWorker){
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)showUpdate()});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>{window._reg=g;g.update()}).catch(()=>{});

@@ -1,16 +1,56 @@
 /* eMariner+ Views: Sea Service, Calendar, Stats, Career, Badges, Docs, Money, Packing, CV, Settings */
 function bkb(){return S.sea.length&&(!S.lb||(T-pd(S.lb))/D>30)?`<div class="banner" onclick="go('set')"><span>Preporuka: napravi sigurnosnu kopiju podataka (zadnja kopija starija od 30 dana).</span><b>Postavke ›</b></div>`:''}
 
-/* ---- Staž ---- */
+/* ---- Staž & Smjene ---- */
+function printSeaRecord(){
+  const A=srt(S.sea,'from',1),totD=A.reduce((s,c)=>s+cd(c),0),c=S.cv||{};
+  const rows=A.map(x=>`<tr><td style="padding:6px 8px;border-bottom:1px solid #cbd5e1">${esc(x.co)}</td><td style="padding:6px 8px;border-bottom:1px solid #cbd5e1">${esc(x.ship||'—')}</td><td style="padding:6px 8px;border-bottom:1px solid #cbd5e1">${esc(x.type||'—')}</td><td style="padding:6px 8px;border-bottom:1px solid #cbd5e1">${esc(x.rank||'—')}</td><td style="padding:6px 8px;border-bottom:1px solid #cbd5e1;white-space:nowrap">${fd(x.from)} – ${x.to?fd(x.to):'u tijeku'}</td><td style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right;font-weight:600">${n2(cd(x))}</td></tr>`).join('');
+  printSheet('Evidencija plovidbe (Sea Service)',`<h2 style="margin:0 0 4px">Evidencija pomorskog staža</h2><div style="color:#475569;font-size:13px;margin-bottom:12px">${esc(c.name||S.nm||'Pomorac')} · Ukupno ${A.length} tura · ${n2(totD)} dana na moru · Ispis ${fd(td)}</div><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#f1f5f9;text-align:left"><th style="padding:6px 8px">Kompanija</th><th style="padding:6px 8px">Brod</th><th style="padding:6px 8px">Tip</th><th style="padding:6px 8px">Čin</th><th style="padding:6px 8px">Razdoblje</th><th style="padding:6px 8px;text-align:right">Dana</th></tr></thead><tbody>${rows}</tbody></table>`);
+}
 V.sea=()=>{
   const A=srt(S.sea,'from',1),totD=S.sea.reduce((s,c)=>s+cd(c),0),on=curTour(),nt=nextTourInfo();
+  const stale=S.sea.find(c=>!c.to&&(T-pd(c.from))/D>S.rot+7);
+  const gapWarn=stale?`<div class="banner" onclick="ed('sea',${S.sea.indexOf(stale)})"><span>Tura na ${esc(stale.ship||'brodu')} od ${fd(stale.from)} još nema upisan datum iskrcaja.</span><b>Uredi ›</b></div>`:'';
   const kpi=S.sea.length?`<div class="kpi-strip" style="margin-bottom:16px;grid-template-columns:repeat(3,1fr)">
     <div class="kpi-cell"><div class="lbl">Ukupno tura</div><div class="kpi-val">${S.sea.length}</div></div>
     <div class="kpi-cell"><div class="lbl">Dani na brodu</div><div class="kpi-val">${n2(totD)}</div></div>
     <div class="kpi-cell" style="border-right:0"><div class="lbl">Status</div><div class="kpi-val" style="font-size:18px;color:${on?'var(--ac)':'var(--grn)'}">${on?'Na moru':'Kod kuće'}</div></div>
   </div>`:'';
-  const topBtn=nt?`<div style="margin-bottom:14px"><button class="btn" onclick="nextTour()">＋ Iduća tura · ukrcaj ${fd(nt.f).slice(0,5)}.</button></div>`:'';
-  return bkb()+kpi+topBtn+list('sea',A,c=>`<div><div style="font-weight:600">${esc(c.co)}${act(c)?` <span style="color:var(--grn);font-size:12px;font-weight:600">· U tijeku</span>`:''}</div><small>${esc(c.ship||'Brod nije upisan')}${c.rank?' · '+esc(c.rank):''}${c.type?' · '+esc(c.type):''}</small></div><div class="r">${n2(cd(c)+S.trv)} d<small>${fd(c.from)} – ${c.to?fd(c.to):'na brodu'}${c.pay?' · <span class="mny">'+n2(c.pay)+' '+esc(S.cur)+'</span>':''}</small></div>`)+`<button class="fab" onclick="add('sea')">+</button>`;
+  const topBtn=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">${nt?`<button class="btn" onclick="nextTour()">＋ Iduća tura · ukrcaj ${fd(nt.f).slice(0,5)}.</button>`:''}${S.sea.length?`<button class="btn" onclick="printSeaRecord()">PDF / Ispis staža</button>`:''}</div>`;
+  return bkb()+gapWarn+kpi+topBtn+list('sea',A,c=>`<div><div style="font-weight:600">${esc(c.co)}${act(c)?` <span style="color:var(--grn);font-size:12px;font-weight:600">· U tijeku</span>`:''}</div><small>${esc(c.ship||'Brod nije upisan')}${c.rank?' · '+esc(c.rank):''}${c.type?' · '+esc(c.type):''}</small></div><div class="r">${n2(cd(c)+S.trv)} d<small>${fd(c.from)} – ${c.to?fd(c.to):'na brodu'}${c.pay?' · <span class="mny">'+n2(c.pay)+' '+esc(S.cur)+'</span>':''}</small></div>`)+`<button class="fab" onclick="add('sea')">+</button>`;
+};
+
+function quickShift(h,ot,note){
+  const sn=snap();
+  S.shifts=S.shifts||[];
+  S.shifts.push({d:td,h:String(h),ot:String(ot),note});
+  save();R();hap(10);snack('Smjena upisana: '+h+'h',sn);
+}
+V.shifts=()=>{
+  const A=srt(S.shifts||[],'d',1),w7=A.filter(x=>pd(x.d)>=T-6*D&&pd(x.d)<=T),w30=A.filter(x=>pd(x.d)>=T-29*D&&pd(x.d)<=T);
+  const h7=w7.reduce((s,x)=>s+(+x.h||0),0),rest7=Math.max(0,7*24-h7),ot30=w30.reduce((s,x)=>s+(+x.ot||0),0);
+  const last=A[0],rest24=last?Math.max(0,24-(+last.h||0)-(+last.ot||0)):24;
+  const mlcOk=rest24>=10&&(w7.length<7||rest7>=77);
+  return`<div class="kpi-strip" style="margin-bottom:16px">
+    <div class="kpi-cell"><div class="lbl">Rad (zadnjih 7 d)</div><div class="kpi-val">${n2(h7)}h</div><div class="kpi-sub">odmor ${n2(rest7)}h</div></div>
+    <div class="kpi-cell"><div class="lbl">Odmor (zadnji dan)</div><div class="kpi-val" style="color:${rest24>=10?'var(--grn)':'var(--red)'}">${n2(rest24)}h</div><div class="kpi-sub">min. 10h / 24h</div></div>
+    <div class="kpi-cell"><div class="lbl">Prekovremeni (30 d)</div><div class="kpi-val">${n2(ot30)}h</div><div class="kpi-sub">dodatni sati</div></div>
+    <div class="kpi-cell"><div class="lbl">MLC / STCW</div><div class="kpi-val" style="font-size:18px;color:${mlcOk?'var(--grn)':'var(--red)'}">${mlcOk?'Uredno':'Pazi odmor'}</div><div class="kpi-sub">min. 77h / 7 dana</div></div>
+  </div>
+  <div class="surface" style="padding:16px 18px;margin-bottom:14px">
+    <div class="lbl" style="margin-bottom:10px">Brzi upis za danas (${fd(td)})</div>
+    <div class="chips" style="margin:0">
+      <button onclick="quickShift(12,0,'Redovna 12h smjena')">+ 12h smjena</button>
+      <button onclick="quickShift(8,0,'Dnevna 8h straža')">+ 8h dnevna</button>
+      <button onclick="quickShift(12,2,'12h + 2h prekovremeno')">+ 12h + 2h OT</button>
+      <button onclick="ed('shifts',-1,{d:td,h:'12',ot:'0',note:''})">Prilagođeno…</button>
+    </div>
+  </div>`
+  +(A.length?list('shifts',A,x=>{
+    const tot=(+x.h||0)+(+x.ot||0),r=Math.max(0,24-tot);
+    return`<div><b>${fd(x.d)} · ${dow(x.d)}</b><small>${esc(x.note||'Smjena')}</small></div><div class="r">${n2(tot)}h<small style="color:${r>=10?'var(--grn)':'var(--red)'}">odmor ${n2(r)}h${+x.ot?' · +'+n2(x.ot)+'h OT':''}</small></div>`;
+  }):empty('Nema upisanih smjena','Bilježi dnevne sate rada i prati zakonski odmor po MLC/STCW pravilima.',`<button class="btn btn-primary" onclick="ed('shifts',-1,{d:td,h:'12',ot:'0',note:''})">Upiši prvu smjenu</button>`))
+  +`<button class="fab" onclick="ed('shifts',-1,{d:td,h:'12',ot:'0',note:''})">+</button>`;
 };
 
 /* ---- Kalendar i važni datumi ---- */
@@ -88,13 +128,15 @@ V.cal=()=>{
 };
 
 /* ---- Statistika, Karijera i Značke ---- */
+function statTip(id,l,v){const e=$('#'+id);if(e)e.innerHTML=`<span>${esc(l)}</span><b>${esc(v)}</b>`}
 function charts(){
   if(!S.sea.length)return'';
   const cy=+td.slice(0,4),Y=S.yr=='all'?cy:+S.yr,A=tl(),j1=pd(Y+'-01-01'),z=pd(Y+'-12-31'),off=(new Date(Y,0,1).getDay()+6)%7,nd=(z-j1)/D+1,cols=Math.ceil((nd+off)/7);
   let hm='',ml='';
   for(let i=0;i<nd;i++){
-    const ms=j1+i*D,w=Math.floor((i+off)/7),d=(i+off)%7,x=A.find(t=>t.f<=ms&&ms<=t.e),col=x?(x.k=='e'?'var(--ac)':'rgb(var(--acr)/.28)'):'var(--bg2)';
-    hm+=`<rect x="${w*7}" y="${d*7}" width="6" height="6" rx="1.5" fill="${col}"${ms==T?' stroke="var(--tx)" stroke-width="1"':''}><title>${fd(iso(ms))}</title></rect>`;
+    const ms=j1+i*D,q=iso(ms),w=Math.floor((i+off)/7),d=(i+off)%7,x=A.find(t=>t.f<=ms&&ms<=t.e),col=x?(x.k=='e'?'var(--ac)':'rgb(var(--acr)/.28)'):'var(--bg2)';
+    const st=x?(x.k=='e'?'Na brodu'+(x.c&&x.c.ship?' · '+x.c.ship:''):'Plan rotacije'):'Kod kuće';
+    hm+=`<rect class="hm-cell" x="${w*7}" y="${d*7}" width="6" height="6" rx="1.5" fill="${col}"${ms==T?' stroke="var(--tx)" stroke-width="1"':''} onmouseenter="statTip('hm-tip','${fd(q)} (${dow(q)})','${esc(st)}')" onclick="statTip('hm-tip','${fd(q)} (${dow(q)})','${esc(st)}')"><title>${fd(q)} · ${esc(st)}</title></rect>`;
   }
   for(let k=0;k<12;k++){const i=(pd(Y+'-'+String(k+1).padStart(2,'0')+'-01')-j1)/D;ml+=`<span style="position:absolute;left:${(Math.floor((i+off)/7)/cols*100).toFixed(1)}%">${MON[k].slice(0,3)}</span>`}
   const y0=new Date(Math.min(...S.sea.map(c=>pd(c.from)))).getUTCFullYear(),yl=[];
@@ -102,8 +144,9 @@ function charts(){
   const mx=Math.max(S.thr*1.1,...yl.map(a=>a[1]+a[2])),pitch=310/yl.length,bw=Math.min(46,pitch-10);
   let bars='';
   yl.forEach(([y,on,tv],i)=>{
-    const x=20+i*pitch+(pitch-bw)/2,h1=on/mx*100,h2=tv/mx*100;
-    bars+=`<rect class="vb" x="${x}" y="${120-h1}" width="${bw}" height="${h1}" rx="3" fill="var(--ac)"/><rect class="vb" x="${x}" y="${120-h1-h2}" width="${bw}" height="${h2}" rx="3" fill="#6ea8ff"/><text x="${x+bw/2}" y="135" text-anchor="middle" fill="var(--mu)" font-size="11">${y}</text><text x="${x+bw/2}" y="${120-h1-h2-5}" text-anchor="middle" fill="var(--tx)" font-size="11" font-family="Outfit">${Math.round(on+tv)}</text>`;
+    const x=20+i*pitch+(pitch-bw)/2,h1=on/mx*100,h2=tv/mx*100,tot=Math.round(on+tv);
+    const tip=`statTip('yr-tip','Godina ${y}.','${n2(on)} na brodu + ${n2(tv)} putovanje = ${n2(tot)} d')`;
+    bars+=`<g onmouseenter="${tip}" onclick="${tip}"><rect class="vb" x="${x}" y="${120-h1}" width="${bw}" height="${h1}" rx="3" fill="var(--ac)"/><rect class="vb" x="${x}" y="${120-h1-h2}" width="${bw}" height="${h2}" rx="3" fill="#6ea8ff"/><text x="${x+bw/2}" y="135" text-anchor="middle" fill="var(--mu)" font-size="11">${y}</text><text x="${x+bw/2}" y="${120-h1-h2-5}" text-anchor="middle" fill="var(--tx)" font-size="11" font-family="Outfit">${tot}</text></g>`;
   });
   const ty=120-S.thr/mx*100;
   const inc=new Array(nd).fill(0);A.forEach(t=>{for(let ms=Math.max(t.f,j1);ms<=Math.min(t.e,z);ms+=D)inc[(ms-j1)/D]+=1;if(t.e>=j1&&t.e<=z)inc[(t.e-j1)/D]+=S.trv});
@@ -111,9 +154,9 @@ function charts(){
   const m2=Math.max(S.thr*1.1,c0*1.05),px=i=>20+i/(nd-1)*320,py=v=>120-v/m2*100,ti=Y==cy?Math.round((T-j1)/D):(Y<cy?nd-1:-1);
   let p1='',p2='';for(let i=0;i<nd;i+=3){const pt=`${px(i).toFixed(1)} ${py(cum[i]).toFixed(1)}`;if(i<=ti)p1+=(p1?'L':'M')+pt;if(i>=ti-3)p2+=(p2?'L':'M')+pt}
   const ty2=py(S.thr);
-  return`<div class="surface" style="padding:18px;margin-bottom:16px"><div class="lbl">Godina ${Y} na jednom pogledu</div><div style="position:relative;height:18px;margin-top:10px;font-size:11px;color:var(--mu)">${ml}</div><svg viewBox="0 0 ${cols*7} 49" width="100%" style="display:block;margin-top:4px">${hm}</svg><div class="lg"><span><b style="background:var(--ac)"></b>Na brodu</span><span><b style="background:rgb(var(--acr)/.28)"></b>Plan</span><span><b style="background:var(--bg2);border:1px solid var(--ln)"></b>Doma</span></div></div>
+  return`<div class="surface" style="padding:18px;margin-bottom:16px"><div class="lbl">Godina ${Y} na jednom pogledu</div><div style="position:relative;height:18px;margin-top:10px;font-size:11px;color:var(--mu)">${ml}</div><svg viewBox="0 0 ${cols*7} 49" width="100%" style="display:block;margin-top:4px">${hm}</svg><div id="hm-tip" class="chart-tip"><span>Dodirni ili prijeđi preko kvadratića za detalj dana</span><b>${Y}.</b></div><div class="lg"><span><b style="background:var(--ac)"></b>Na brodu</span><span><b style="background:rgb(var(--acr)/.28)"></b>Plan</span><span><b style="background:var(--bg2);border:1px solid var(--ln)"></b>Doma</span></div></div>
   <div class="grid-2" style="margin-bottom:16px">
-    <div class="surface" style="padding:18px"><div class="lbl">Dani plovidbe po godinama</div><svg viewBox="0 0 350 144" width="100%" style="display:block;margin-top:10px">${bars}<line x1="14" y1="${ty}" x2="340" y2="${ty}" stroke="var(--mu)" stroke-dasharray="3 4"/><text x="340" y="${ty-4}" text-anchor="end" fill="var(--mu)" font-size="11">prag ${S.thr}</text></svg><div class="lg"><span><b style="background:var(--ac)"></b>Na brodu</span><span><b style="background:#6ea8ff"></b>Putovanje</span></div></div>
+    <div class="surface" style="padding:18px"><div class="lbl">Dani plovidbe po godinama</div><svg viewBox="0 0 350 144" width="100%" style="display:block;margin-top:10px">${bars}<line x1="14" y1="${ty}" x2="340" y2="${ty}" stroke="var(--mu)" stroke-dasharray="3 4"/><text x="340" y="${ty-4}" text-anchor="end" fill="var(--mu)" font-size="11">prag ${S.thr}</text></svg><div id="yr-tip" class="chart-tip"><span>Dodirni stupac godine</span><b>Prag ${S.thr} d</b></div><div class="lg"><span><b style="background:var(--ac)"></b>Na brodu</span><span><b style="background:#6ea8ff"></b>Putovanje</span></div></div>
     <div class="surface" style="padding:18px"><div class="lbl">Skupljeni dani ${Y}</div><svg viewBox="0 0 350 132" width="100%" style="display:block;margin-top:10px"><line x1="20" y1="${ty2}" x2="340" y2="${ty2}" stroke="var(--mu)" stroke-dasharray="3 4"/><text x="340" y="${ty2-4}" text-anchor="end" fill="var(--mu)" font-size="11">prag ${S.thr}</text><path d="${p2}" fill="none" stroke="var(--ac)" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="3 5" stroke-linecap="round"/><path class="cl" pathLength="100" stroke-dasharray="100 100" d="${p1}" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   </div>`;
 }
@@ -136,6 +179,23 @@ function matBlock(){
   </div>`;
 }
 
+function simTax(d){
+  d=+d||0;
+  const cy=+td.slice(0,4),P=proj(cy);if(!P)return;
+  const adj=Math.max(0,P.tot+d),pct=Math.round(adj/S.thr*100);
+  const o=$('#sim-out');if(!o)return;
+  const dl=d>0?'+'+d+' d':d<0?d+' d':'0 d';
+  const st=adj>=S.thr?`<span style="color:var(--grn);font-weight:600">Prag dosegnut (${pct}%)</span>`:`<span style="color:var(--red);font-weight:600">Nedostaje ${n2(S.thr-adj)} d (${pct}%)</span>`;
+  o.innerHTML=`<div class="sim-head"><span>Pomak: <b class="sim-delta">${dl}</b></span><span>Procjena 31.12.: <b class="num">${n2(adj)} d</b></span></div><div style="margin-top:6px;font-size:12.5px">${st}</div>`;
+}
+function printTaxReport(){
+  const cy=S.yr=='all'?+td.slice(0,4):+S.yr,q=ys(cy),a=pd(cy+'-01-01'),z=pd(cy+'-12-31');
+  const ts=srt(S.sea.filter(c=>pd(c.from)<=z&&seaEnd(c)>=a),'from');
+  const inc=ts.filter(c=>c.to&&pd(c.to)>=a&&pd(c.to)<=z).reduce((s,c)=>s+(+c.pay||0),0);
+  const rows=ts.map(x=>`<tr><td style="padding:6px 8px;border-bottom:1px solid #cbd5e1">${esc(x.ship||x.co)}</td><td style="padding:6px 8px;border-bottom:1px solid #cbd5e1">${fd(x.from)} – ${x.to?fd(x.to):'u tijeku'}</td><td style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right">${n2(ov(x,a,Math.min(T,z)))}</td><td style="padding:6px 8px;border-bottom:1px solid #cbd5e1;text-align:right">${x.pay?n2(x.pay)+' '+esc(S.cur):'—'}</td></tr>`).join('');
+  printSheet('Porezni sažetak '+cy+'.',`<h2 style="margin:0 0 4px">Godišnji pregled plovidbe za ${cy}.</h2><div style="color:#475569;font-size:13px;margin-bottom:12px">${esc((S.cv||{}).name||S.nm||'Pomorac')} · Prag ${S.thr} dana · Ispis ${fd(td)}</div><p><b>Na brodu:</b> ${n2(q.on)} dana · <b>Putovanje:</b> ${n2(q.tv)} dana · <b>Ukupno za porez:</b> ${n2(q.on+q.tv)} dana (${q.on+q.tv>=S.thr?'prag dosegnut':'nedostaje '+n2(S.thr-q.on-q.tv)+' d'})${!S.hide&&inc?` · <b>Prihod:</b> ${n2(inc)} ${esc(S.cur)}`:''}</p><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#f1f5f9;text-align:left"><th style="padding:6px 8px">Brod / Kompanija</th><th style="padding:6px 8px">Razdoblje</th><th style="padding:6px 8px;text-align:right">Dana u ${cy}.</th><th style="padding:6px 8px;text-align:right">Plaća</th></tr></thead><tbody>${rows}</tbody></table>`);
+}
+
 V.stat=()=>{
   if(!S.sea.length)return empty('Prvo dodaj staž','Statistika, grafikoni i porezni izračuni prikazat će se nakon prve ture.',`<button class="btn btn-primary" onclick="add('sea')">Dodaj prvu turu</button>`);
   const f=Math.min(...S.sea.map(c=>pd(c.from))),y0=new Date(f).getUTCFullYear(),y1=+td.slice(0,4),ys2=[];
@@ -146,6 +206,7 @@ V.stat=()=>{
   return`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
     <select style="width:auto;min-width:170px;margin:0" onchange="S.yr=this.value;save();R()"><option value="all">Cijela karijera</option>${ys2.map(y=>`<option ${S.yr==y?'selected':''}>${y}</option>`).join('')}</select>
     <button class="btn" onclick="csv()">⬇ CSV za knjigovođu</button>
+    <button class="btn" onclick="printTaxReport()">PDF porezni sažetak</button>
     <button class="btn" onclick="yearStory()">Godina u moru</button>
     <button class="btn" onclick="shareYear()">Podijeli godinu (PNG)</button>
   </div>
@@ -160,7 +221,12 @@ V.stat=()=>{
         <div class="row"><span>Kod kuće</span><b class="r">${n2(r.home)}</b></div>
       </div>
       ${S.yr!='all'?`<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>Prag ${S.thr} dana</span><b class="num">${pct}%</b></div><div class="pbar"><div class="bar pbar-fill" style="width:${Math.min(100,pct)}%"></div></div></div>`:''}
-      ${P?`<div style="margin-top:12px;font-size:13px;color:var(--mu)">Procjena do 31.12.: <b style="color:var(--tx)">${n2(P.tot)} d</b> · ${P.now>=S.thr?'prag dosegnut':P.hit?'dosiže se '+fd(iso(P.hit)):'nedostaje '+n2(Math.max(0,S.thr-P.tot))+' d'}</div>`:''}
+      ${P?`<div style="margin-top:12px;font-size:13px;color:var(--mu)">Procjena do 31.12.: <b style="color:var(--tx)">${n2(P.tot)} d</b> · ${P.now>=S.thr?'prag dosegnut':P.hit?'dosiže se '+fd(iso(P.hit)):'nedostaje '+n2(Math.max(0,S.thr-P.tot))+' d'}</div>
+      <div class="sim-box">
+        <div class="lbl" style="margin-bottom:6px">Simulator praga („Što ako produžiš/skratiš turu?”)</div>
+        <input type="range" min="-14" max="28" value="0" oninput="simTax(this.value)">
+        <div id="sim-out" style="margin-top:6px"><div class="sim-head"><span>Pomak: <b class="sim-delta">0 d</b></span><span>Procjena 31.12.: <b class="num">${n2(P.tot)} d</b></span></div></div>
+      </div>`:''}
     </div>
     <div class="surface" style="padding:18px">
       <div class="lbl" style="margin-bottom:10px">Zarada i godine</div>
@@ -206,7 +272,12 @@ const BDG=[
   ['bk','Kopija spremljena','Izvezi kopiju u zadnjih 30 dana',()=>[S.lb&&(T-pd(S.lb))/D<=30?1:0,1],'M5 4h12l2 2v14H5zM8 4v5h8V4'],
   ['plan','Raspodjela','Primijeni raspodjelu isplate',()=>[S.allocUsed?1:0,1],'M12 3a9 9 0 109 9h-9zM13 3.1A9 9 0 0120.9 11H13z']
 ];
-V.bdg=()=>`<div class="grid-cards grid-cards-3">${BDG.map(([id,n,d,fn,ic])=>{
+function shareBadges(){
+  const won=BDG.filter(([,,,fn])=>{const[c,t]=fn();return c>=t});
+  shareCard('Moja postignuća','Osvojeno '+won.length+' od '+BDG.length+' znački',[['Dani na moru',n2(onDays())],['Završene ture',String(finN())],['Najnovije',won.length?won[won.length-1][1]:'Početak']],'postignuca-'+td+'.png');
+}
+V.bdg=()=>`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px"><div class="lbl">Osvojeno ${BDG.filter(([,,,fn])=>{const[c,t]=fn();return c>=t}).length} / ${BDG.length} znački</div><button class="btn" onclick="shareBadges()">Podijeli postignuća (PNG)</button></div>
+<div class="grid-cards grid-cards-3">${BDG.map(([id,n,d,fn,ic])=>{
   const[cur,tgt]=fn(),won=cur>=tgt,pct=Math.min(100,Math.round(cur/tgt*100));
   return`<div class="bdg-card ${won?'won':''}"><div class="bdg-ico">${ico(ic)}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${n}</b><span class="num" style="font-size:12px;color:${won?'var(--ac)':'var(--mu)'}">${won?'Osvojeno':n2(cur)+'/'+n2(tgt)}</span></div><div style="font-size:12px;color:var(--mu);margin-top:2px">${d}</div><div class="pbar" style="margin-top:8px;height:5px"><div class="pbar-fill" style="width:${pct}%"></div></div></div></div>`;
 }).join('')}</div>`;
@@ -259,10 +330,22 @@ V.debt=()=>{
 function ai(i){const e=$('#a'+i);if(e.value.trim()){S.pack[i].i.push({t:e.value.trim(),d:0});save();R();$('#a'+i).focus()}}
 function nc(){askText('Naziv kategorije','').then(n=>{if(n){S.pack.push({c:n,i:[]});save();R()}})}
 function rn(i){askText('Novi naziv',S.pack[i].c).then(n=>{if(n){S.pack[i].c=n;save();R()}})}
+function smartPack(){
+  const t=((curTour()||srt(S.sea,'from',1)[0]||{}).type||'').toLowerCase();
+  const catName=/tank|lng|lpg|chem|oil|gas/.test(t)?'Tanker oprema':/sup|psv|ahts|offshore|rig|plat/.test(t)?'Offshore & platforma':'Brod & kabina';
+  const items=/tank|lng|lpg|chem|oil|gas/.test(t)?['Osobni H2S detektor','Antistatik kombinezon','Ex baterijska lampa','Zaštitne naočale']:
+    /sup|psv|ahts|offshore|rig|plat/.test(t)?['BOSIET / HUET kartica','FR radni kombinezon','Offshore rukavice','Čepići za uši / zaštita']:
+    ['Radne cipele S3','Kišno / vjetrootporno odijelo','Termos boca','Čepići za spavanje'];
+  let c=S.pack.find(x=>x.c===catName);if(!c){c={c:catName,i:[]};S.pack.push(c)}
+  const sn=snap();let added=0;
+  items.forEach(it=>{if(!c.i.some(x=>x.t.toLowerCase()==it.toLowerCase())){c.i.push({t:it,d:0});added++}});
+  if(!added){toast('Sve preporučene stavke su već na popisu');return}
+  save();R();snack('Dodano '+added+' stavki ('+catName+')',sn);
+}
 V.pack=()=>`<div class="grid-cards">${S.pack.map((c,i)=>{
   const done=c.i.filter(x=>x.d).length;
   return`<div class="surface" style="overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--ln)"><button class="mx" style="padding:0;font-family:'Outfit',sans-serif;font-size:15px;color:var(--tx)" onclick="rn(${i})">${esc(c.c)} <span style="color:var(--mu);font-weight:500;font-size:12px">(${done}/${c.i.length})</span></button><button class="x" onclick="delU(()=>S.pack.splice(${i},1))">✕</button></div><div class="add"><input id="a${i}" placeholder="Nova stavka" onkeydown="if(event.key=='Enter')ai(${i})"><button class="x" onclick="ai(${i})">＋</button></div>${c.i.map((x,j)=>`<div class="row"><label style="display:flex;gap:12px;align-items:center;flex:1;cursor:pointer"><input type="checkbox" ${x.d?'checked':''} onchange="S.pack[${i}].i[${j}].d^=1;save();this.nextElementSibling.classList.toggle('done',this.checked);hap(8)"><span class="${x.d?'done':''}">${esc(x.t)}</span></label><button class="x" onclick="delU(()=>S.pack[${i}].i.splice(${j},1))">✕</button></div>`).join('')}</div>`;
-}).join('')}</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn" onclick="nc()">＋ Kategorija</button><button class="btn btn-ghost" onclick="S.pack.forEach(c=>c.i.forEach(x=>x.d=0));save();R()">Očisti kvačice</button></div>`;
+}).join('')}</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn" onclick="nc()">＋ Kategorija</button><button class="btn" onclick="smartPack()">Pametni prijedlozi</button><button class="btn btn-ghost" onclick="S.pack.forEach(c=>c.i.forEach(x=>x.d=0));save();R()">Očisti kvačice</button></div>`;
 
 /* ---- CV ---- */
 function ecv(){form('Osobni podaci',[{k:'name',l:'Ime i prezime'},{k:'addr',l:'Adresa'},{k:'phone',l:'Telefon',t:'tel'},{k:'email',l:'E-mail',t:'email'},{k:'cover',l:'Uvodno pismo',t:'area'}],S.cv,o=>S.cv=o)}
@@ -324,7 +407,34 @@ function shareBk(){S.lb=td;save();const f=new File([JSON.stringify(S)],'emariner
 $('#fi').onchange=e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;const r=new FileReader();r.onload=()=>{try{const raw=JSON.parse(r.result);if(!raw||typeof raw!=='object'||!['sea','pack','certs','docs','goals'].some(k=>Array.isArray(raw[k])))throw 0;const sn=snap(),n=norm(raw);if(!n)throw 0;S=migrate(n);save();applyTheme();R();snack('Kopija uvezena',sn)}catch{toast('Neispravna datoteka')}};r.readAsText(fl)};
 
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),ub64u=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
-function famLink(nm,msg){const E=tl().filter(t=>t.k=='e'),A=E.filter(t=>t.e>=T-3*D).sort((a,b)=>a.f-b.f).slice(0,4).map(t=>[iso(t.f),iso(t.e),'e']);return location.origin+location.pathname+'#f='+b64u(JSON.stringify({v:2,n:nm,g:td,p:A,a:E.length?iso(Math.max(...E.map(t=>t.e))):'',r:S.rot,m:msg||'',e:S.ev.filter(e=>e.d).map(e=>[e.d,e.n,e.rep||''])}))}
+function famLink(nm,msg){
+  const E=tl().filter(t=>t.k=='e'),A=E.filter(t=>t.e>=T-3*D).sort((a,b)=>a.f-b.f).slice(0,4).map(t=>[iso(t.f),iso(t.e),'e']);
+  const on=curTour(),sh=on&&on.ship?on.ship:'',wh=(S.home||[]).filter(h=>!h.d).slice(0,4).map(h=>h.t);
+  return location.origin+location.pathname+'#f='+b64u(JSON.stringify({v:3,n:nm,g:td,p:A,a:E.length?iso(Math.max(...E.map(t=>t.e))):'',r:S.rot,m:msg||'',s:sh,w:wh,e:S.ev.filter(e=>e.d).map(e=>[e.d,e.n,e.rep||''])}));
+}
 function famProj(P,o){if(o.r&&o.a){let b=pd(o.a)+o.r*D;const lim=T+550*D;while(b<lim&&P.length<14){const e=b+o.r*D;if(e>=T)P.push({f:b,e,k:'s'});b=e+o.r*D}}P.sort((a,b)=>a.f-b.f)}
 async function famShare(){const n=await askText('Ime na obiteljskom pregledu',S.nm||'');if(!n)return;S.nm=n;const fm2=await askText('Poruka dana (neobavezno)',S.fm||'');if(fm2===null||fm2===undefined)return;S.fm=fm2.trim().slice(0,80);save();const u=famLink(n,S.fm);if(navigator.share){try{await navigator.share({title:'Raspored — '+n,url:u})}catch(e){}}else navigator.clipboard.writeText(u).then(()=>toast('Obiteljska poveznica kopirana'))}
-function famView(){let o;try{o=JSON.parse(ub64u(location.hash.slice(3)))}catch(e){return'<div style="padding:60px 24px;text-align:center">Poveznica nije ispravna.</div>'}const P=(o.p||[]).map(([f,e,k])=>({f:pd(f),e:pd(e),k}));famProj(P,o);const cur=P.find(x=>x.f<=T&&T<=x.e),nx=P.find(x=>x.f>T),nm=esc(o.n||'Ja');let big='—',sub='nema podataka o rasporedu',lab=nm;if(cur){big=Math.round((cur.e-T)/D);lab=nm+' je na brodu';sub=dn(big)+' do povratka · '+fd(iso(cur.e))}else if(nx){big=Math.round((nx.f-T)/D);lab=nm+' je doma';sub=dn(big)+' do ukrcaja · '+fd(iso(nx.f))}const rows=P.filter(x=>x.e>=T).slice(0,5).map(x=>`<div class="row"><div>${x.k=='s'?'Plan po rotaciji':'Na brodu'}</div><div class="r">${fd(iso(x.f)).slice(0,5)}. – ${fd(iso(x.e)).slice(0,5)}.<small>${Math.round((x.e-x.f)/D)+1} ${dn(Math.round((x.e-x.f)/D)+1)}</small></div></div>`).join(''),ev=(o.e||[]).map(([d,n,rep])=>({n,m:nextOcc({d,rep})})).filter(x=>x.m&&x.m-T<=150*D).sort((a,b)=>a.m-b.m).slice(0,5).map(x=>`<div class="row"><div>${esc(x.n)}</div><div class="r">${fd(iso(x.m))}</div></div>`).join('');return`<div style="max-width:560px;margin:0 auto;padding:40px 20px"><div style="text-align:center;margin-bottom:24px"><div class="lbl">${lab}</div><div class="num" style="font-size:84px;line-height:1.1;margin:8px 0 4px;color:var(--ac)">${big}</div><div style="color:var(--mu)">${sub}</div>${o.m?`<div style="margin-top:12px;font-weight:600">${esc(o.m)}</div>`:''}</div>${rows?'<div class="lbl" style="margin-bottom:8px">Raspored</div><div class="list-wrap" style="margin-bottom:18px">'+rows+'</div>':''}${ev?'<div class="lbl" style="margin-bottom:8px">Važni datumi</div><div class="list-wrap">'+ev+'</div>':''}<p style="color:var(--mu);font-size:12px;text-align:center;margin-top:20px">Stanje od ${fd(o.g)}.</p></div>`}
+function famView(){
+  let o;try{o=JSON.parse(ub64u(location.hash.slice(3)))}catch(e){return'<div style="padding:60px 24px;text-align:center">Poveznica nije ispravna.</div>'}
+  const P=(o.p||[]).map(([f,e,k])=>({f:pd(f),e:pd(e),k}));famProj(P,o);
+  const cur=P.find(x=>x.f<=T&&T<=x.e),nx=P.find(x=>x.f>T),nm=esc(o.n||'Ja');
+  let big='—',sub='nema podataka o rasporedu',lab=nm,pct=0;
+  if(cur){big=Math.round((cur.e-T)/D);pct=Math.max(0,Math.min(100,Math.round(((T-cur.f)/D+1)/((cur.e-cur.f)/D+1)*100)));lab=nm+' je na brodu'+(o.s?' · '+esc(o.s):'');sub=dn(big)+' do povratka · '+fd(iso(cur.e))}
+  else if(nx){big=Math.round((nx.f-T)/D);lab=nm+' je doma';sub=dn(big)+' do ukrcaja · '+fd(iso(nx.f))}
+  const rows=P.filter(x=>x.e>=T).slice(0,5).map(x=>`<div class="row"><div>${x.k=='s'?'Plan po rotaciji':'Na brodu'}</div><div class="r">${fd(iso(x.f)).slice(0,5)}. – ${fd(iso(x.e)).slice(0,5)}.<small>${Math.round((x.e-x.f)/D)+1} ${dn(Math.round((x.e-x.f)/D)+1)}</small></div></div>`).join('');
+  const ev=(o.e||[]).map(([d,n,rep])=>({n,m:nextOcc({d,rep})})).filter(x=>x.m&&x.m-T<=150*D).sort((a,b)=>a.m-b.m).slice(0,5).map(x=>`<div class="row"><div>${esc(x.n)}</div><div class="r">${fd(iso(x.m))}</div></div>`).join('');
+  const wh=(o.w||[]).map(x=>`<div class="row"><span>${esc(x)}</span></div>`).join('');
+  return`<div style="max-width:560px;margin:0 auto;padding:36px 20px">
+    <div class="surface" style="padding:26px 22px;text-align:center;margin-bottom:18px">
+      <div class="lbl">${lab}</div>
+      <div class="num" style="font-size:80px;font-weight:700;line-height:1.05;margin:10px 0 4px;color:var(--ac)">${big}</div>
+      <div style="color:var(--mu)">${sub}</div>
+      ${cur?`<div class="pbar" style="margin:16px auto 4px;max-width:280px"><div class="pbar-fill" style="width:${pct}%"></div></div><div style="font-size:12px;color:var(--mu)">Napredak ture: ${pct}%</div>`:''}
+      ${o.m?`<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--ln);font-weight:600">„${esc(o.m)}”</div>`:''}
+    </div>
+    ${rows?'<div class="lbl" style="margin-bottom:8px">Raspored</div><div class="list-wrap" style="margin-bottom:18px">'+rows+'</div>':''}
+    ${wh?'<div class="lbl" style="margin-bottom:8px">Kad stigne doma</div><div class="list-wrap" style="margin-bottom:18px">'+wh+'</div>':''}
+    ${ev?'<div class="lbl" style="margin-bottom:8px">Važni datumi</div><div class="list-wrap">'+ev+'</div>':''}
+    <p style="color:var(--mu);font-size:12px;text-align:center;margin-top:20px">Stanje od ${fd(o.g)}.</p>
+  </div>`;
+}
